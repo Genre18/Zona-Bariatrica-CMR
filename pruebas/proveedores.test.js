@@ -99,4 +99,20 @@ if(o){
   t.ok('saldo del proveedor A no se tocó',cuentaA().saldo===280,cuentaA().saldo);
 }
 
+// 9) Compra directa con solo "stock inicial" (sin entregas): aparece en Proveedores en S/0
+reiniciar();
+A.db.config.marcas.push('Marca D','Marca E');
+A.db.config.modalidadMarca['Marca D']='compra_directa';
+A.db.config.modalidadMarca['Marca E']='compra_directa';
+A.db.stock.push({id:'s3',marca:'Marca D',producto:'Producto D',cantidad:6,proveedor:'Tienda',activo:true},
+  {id:'s4',marca:'Marca E',producto:'Producto E',cantidad:3,proveedor:'Tienda',activo:true});
+A.db.movimientosStock.push(
+  {id:'m1',tipo:'entrada_inicial',stockId:'s3',cantidad:6,modalidadComercial:'compra_directa',proveedor:'Tienda',fecha:'2026-10-01'},
+  {id:'m2',tipo:'entrada_inicial',stockId:'s4',cantidad:1,modalidadComercial:'compra_directa',proveedor:'Tienda',fecha:'2026-10-01'},
+  {id:'m3',tipo:'entrada',stockId:'s4',cantidad:2,modalidadComercial:'compra_directa',proveedor:'Tienda',monto:100,fecha:'2026-10-02'});
+let filas=A.filasProveedoresTabla();
+const filaD=filas.filter(f=>f.marca==='Marca D'), filaE=filas.filter(f=>f.marca==='Marca E');
+t.ok('marca solo con stock inicial aparece una vez, en S/0',filaD.length===1&&filaD[0].pendiente===0&&filaD[0].generado===0,filaD);
+t.ok('marca con entregas no se duplica y mantiene su deuda',filaE.length===1&&filaE[0].pendiente===100,filaE);
+
 t.fin();

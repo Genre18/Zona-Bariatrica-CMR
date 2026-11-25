@@ -7918,6 +7918,17 @@ function filasProveedoresTabla(){
     const pendiente=g.entregas.reduce((s,e)=>s+saldoEntrega(e),0);
     filas.push({proveedor:g.proveedor,marca:g.marca,modelo:'compra_directa',generado:round2(generado),pagado:round2(generado-pendiente),pendiente:round2(pendiente)});
   });
+  // (2026-11-25) Marca de compra directa cuyo stock solo entró como "stock inicial" (sin ninguna
+  // entrega/compra registrada, ej. Nutranex): igual se lista, en S/0. El stock inicial es saldo de
+  // apertura y no genera deuda, así que no cambia ningún monto; solo hace visible la fila.
+  db.movimientosStock.filter(m=>m.tipo==='entrada_inicial'&&m.modalidadComercial==='compra_directa'&&m.proveedor).forEach(m=>{
+    const s=porId(db.stock,m.stockId);
+    const marca=s?s.marca:'—';
+    const clave=m.proveedor+'||'+marca;
+    if(gruposCD.has(clave))return;
+    gruposCD.set(clave,{proveedor:m.proveedor,marca,entregas:[]});
+    filas.push({proveedor:m.proveedor,marca,modelo:'compra_directa',generado:0,pagado:0,pendiente:0});
+  });
 
   // ---- consignación (Stock a crédito) / bajo pedido: costo por marca ----
   const gruposCons=new Map();
