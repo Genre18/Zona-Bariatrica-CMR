@@ -2508,6 +2508,7 @@ function entrarApp(){
     aplicarCorreccionNombres20261118();
     aplicarCorreccionStockTexto20261118();
     aplicarCorreccionPrecioBL20261118();
+    aplicarCorreccionCostoNutrifath20261211();
     irA('leads');
   }
 }
@@ -2591,6 +2592,33 @@ function aplicarCorreccionEntrega20261118(){
   if(hechas.includes(MARCA))return;
   const p=porId(db.pedidos,'mwl8p76vbx4vt');
   if(p&&p.estadoEnvio==='entregado'&&p.envioPasos&&p.envioPasos.entregado&&p.envioPasos.entregado.fecha==='2026-11-18')revertirEntrega(p);
+  db.config.correccionesAplicadas=hechas.concat(MARCA);
+  guardar();
+}
+// CORRECCIÓN PUNTUAL (2026-12-11, Genesis): la entrada de Nutrifath del 07-12 se registró con
+// monto 770.88 en vez de 798.88 (4 u) y bajó el costo a 192.72; el correcto es 199.72. Corrige
+// la entrada, recalcula el costo y pasa a 199.72 las ventas que salieron con 192.72 (venta #227).
+// Solo actúa si la entrada sigue como se espera; la cantidad de unidades no se toca.
+function aplicarCorreccionCostoNutrifath20261211(){
+  const MARCA='costo-nutrifath-2026-12-11';
+  db.config=db.config||{};
+  const hechas=db.config.correccionesAplicadas||[];
+  if(hechas.includes(MARCA))return;
+  const SID='mtuwt4457ra2n',BIEN=199.72,MAL=192.72;
+  const s=porId(db.stock,SID);
+  const m=(db.movimientosStock||[]).find(x=>x.id==='mxdws8z72e5r7');
+  const cerca=(a,b)=>Math.abs((Number(a)||0)-b)<0.01;
+  if(!s||!m||m.stockId!==SID)return;
+  // No se usa recalcularStockDesdeMovimientos: también reescribe la cantidad y aquí solo se corrige costo.
+  if(cerca(m.monto,770.88)&&m.cantidad===4)m.monto=798.88;
+  else if(!cerca(m.monto,798.88))return;
+  if(cerca(s.costoPromedio,MAL))s.costoPromedio=BIEN;
+  (db.pedidos||[]).forEach(p=>{
+    let toca=false;
+    (p.items||[]).forEach(it=>{if(it.stockId===SID&&cerca(it.costoProveedorVenta,MAL)){it.costoProveedorVenta=BIEN;toca=true;}});
+    if(!toca)return;
+    (db.movimientosStock||[]).forEach(x=>{if(x.pedidoId===p.id&&x.stockId===SID&&x.tipo==='salida'&&cerca(x.costoUnit,MAL))x.costoUnit=BIEN;});
+  });
   db.config.correccionesAplicadas=hechas.concat(MARCA);
   guardar();
 }

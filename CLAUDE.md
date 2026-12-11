@@ -59,7 +59,7 @@ Para deshacer un cambio ya publicado: `git revert <commit>` + push (no reescribi
 - Al guardar: nombres/apellidos/lugares con `nombrePropio()`; sabor/presentación de Stock con `primeraMayuscula()`. Nunca a productos, direcciones, emails, códigos ni notas.
 
 ### Correcciones únicas (quitar cuando ya corrieron)
-- En `entrarApp()` corren una sola vez (marca en `db.config.correccionesAplicadas`): `aplicarCorreccionCobros20261118`, `aplicarCorreccionEntrega20261118`, `aplicarCorreccionNombres20261118`, `aplicarCorreccionStockTexto20261118`, `aplicarCorreccionPrecioBL20261118`. Cuando un respaldo muestre las 5 marcas, borrar esas funciones y sus llamadas.
+- En `entrarApp()` corren una sola vez (marca en `db.config.correccionesAplicadas`): `aplicarCorreccionCobros20261118`, `aplicarCorreccionEntrega20261118`, `aplicarCorreccionNombres20261118`, `aplicarCorreccionStockTexto20261118`, `aplicarCorreccionPrecioBL20261118`, `aplicarCorreccionCostoNutrifath20261211`. Cuando un respaldo muestre las 6 marcas, borrar esas funciones y sus llamadas.
 
 ### Respaldo automático
 - `supabase/04_respaldo_diario.sql` (local, no se sube): tabla `crm_respaldos` + pg_cron diario 03:00 Lima, 30 días. Hay que correrlo una vez en el SQL Editor de Supabase. Para recuperar: `select data from crm_respaldos order by creado_en desc limit 1`.
