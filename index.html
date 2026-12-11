@@ -3905,7 +3905,17 @@ const WEB_COMPUESTOS={
   bp3:['BN-MG-BT-90','BN-MG-MV-120','BN-MG-HC-30','BN-MG-B12-90'],
   bp4:['*','*','BN-MG-BT-90','BN-MG-MV-120','BN-MG-HC-30','BN-MG-B12-90','BN-FB-SB-320'],
   lp5:['LVL-FIB-01','LVL-FIB-01'],lp6:['LVL-COL-01','LVL-COL-01'],
-  lp7:['LVL-PRO-01','LVL-PRO-01'],lp8:['LVL-PRO-01','LVL-PRO-01'],lp9:['LVL-PRO-01','LVL-PRO-01']
+  lp7:['LVL-PRO-01','LVL-PRO-01'],lp8:['LVL-PRO-01','LVL-PRO-01'],lp9:['LVL-PRO-01','LVL-PRO-01'],
+  // Packs Navidad 2026 (11-12-2026, hasta el 31-12). Si falta un componente, la web oculta el pack.
+  nv1:['*','*','BN-FB-SB-320'],                                        // Inicio: 2 líquidas + fibra
+  nv2:['*','BN-MG-MV-120','BN-CP-AR-500'],                              // Recuperación: polvo + multi + colágeno
+  nv3:['BN-MG-BT-90','BN-MG-MV-120','BN-CP-AR-500'],                    // Cabello: biotina + multi + colágeno
+  nv4:['*','BN-MG-HC-30','BN-MG-B12-90'],                               // Vitalidad: polvo + hierro + B12
+  nv5:['*','BN-MG-MV-120','BN-MG-BT-90','BN-CP-AR-500','BN-FB-SB-320'], // Completo
+  nv6:['BF-MM-BM-120','*','BN-CP-AR-500'],                              // Fusion Power: Fusion bayas + polvo + colágeno
+  nv7:['*','*','BN-FB-SB-320'],                                        // Doble Inicio: Ready + líquida B&N + fibra
+  nv8:['NUTRIFATH','BN-MG-MV-120','BN-MG-B12-90'],                      // Neutra Plus: Nutrifath + multi + B12
+  nv9:['GEN-PP-NE','BN-MG-BT-90','BN-CP-AR-500']                        // Cabello Pro: Geno neutro + biotina + colágeno
 };
 const SABOR_A_CODIGO={'vainilla':'BN-PP-VA-15','chocolate':'BN-PP-CH-15','fresa':'BN-PL-FR-1L','maracumango':'BN-PL-MR-1L','bayas mixtas':'BF-MM-BM-120','tropical':'BF-MM-TP-120'};
 // Familias cuyo "chocolate" NO es el de B&N (2026-10-29: pack x2 del Geno, neutro o chocolate).
@@ -4428,7 +4438,8 @@ function avisarRecibidoWhatsApp(pedidoId){
    Se manda cada vez que se revisan los pedidos web (2 min) y solo si cambió algo. */
 const SABORES_FAMILIA={liq:['fresa','maracumango'],polvo:['vainilla','chocolate'],bf:['bayas mixtas','tropical'],geno:['neutro','chocolate'],ready:['naranja','neutro']};
 // Familia de cada '*' de WEB_COMPUESTOS, en el mismo orden.
-const WEB_FAMILIAS={oferta1:['liq','liq'],oferta2:['polvo','polvo'],oferta3:['bf','bf'],oferta5:['geno','geno'],oferta7:['ready','ready'],bp1:['liq','liq'],bp2:['polvo'],bp4:['liq','polvo']};
+const WEB_FAMILIAS={oferta1:['liq','liq'],oferta2:['polvo','polvo'],oferta3:['bf','bf'],oferta5:['geno','geno'],oferta7:['ready','ready'],bp1:['liq','liq'],bp2:['polvo'],bp4:['liq','polvo'],
+  nv1:['liq','liq'],nv2:['polvo'],nv4:['polvo'],nv5:['polvo'],nv6:['polvo'],nv7:['ready','liq']};
 let disponibilidadEnviada='';
 function calcularDisponibilidadWeb(){
   const modalidad=(db.config&&db.config.modalidadMarca)||{};
