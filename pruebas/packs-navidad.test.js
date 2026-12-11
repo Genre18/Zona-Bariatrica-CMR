@@ -50,4 +50,26 @@ A.db=dbCon({'BN-PL-FR-1L':1,'BN-PL-MR-1L':0});
 d=A.calcularDisponibilidadWeb();
 t.ok('con 1 sola líquida → Inicio agotado',d.agotados.includes('nv1'),d.agotados);
 
+
+// Descuento compartido (decisión de Roberto 11-12-2026): Fusion y Nutrifath comparten el
+// descuento del pack con el Dr. (baja su precio); B&N, Ready y Geno lo absorbe solo Zona.
+const precios={"BF-MM-BM-120":280,"BN-PP-VA-15":280,"BN-CP-AR-500":150,"BN-MG-MV-120":150,"BN-MG-B12-90":150,"RG-PL-NA":199,"BN-PL-FR-1L":200,"BN-FB-SB-320":85,"GEN-PP-NE":180,"BN-MG-BT-90":150};
+A.db=dbCon({});
+A.db.stock.forEach(st=>{st.precioVenta=precios[st.codigo]||150;
+  st.marca=/^BF-/.test(st.codigo)?"Bariatric Fusion":/^BN-/.test(st.codigo)?"Bari&Nutrition":"Safie Pharma";});
+A.db.stock.find(x=>x.id==="snf").marca="Nutrifath";A.db.stock.find(x=>x.id==="snf").precioVenta=295;
+let rb=A.rebajasPackCompartidas([{id:"nv6",qty:1,precio:665,notas:"Proteína en Polvo: Vainilla"}]);
+t.ok("Fusion Power: Fusion baja 45×280/710 = 17.75",Math.abs(rb[id("BF-MM-BM-120")]-45*280/710)<1e-9,rb);
+t.ok("Fusion Power: B&N no baja (lo pone Zona)",Object.keys(rb).length===1,rb);
+rb=A.rebajasPackCompartidas([{id:"nv6",qty:2,precio:665,notas:"Proteína en Polvo: Vainilla"}]);
+t.ok("2 Fusion Power: rebaja doble",Math.abs(rb[id("BF-MM-BM-120")]-2*45*280/710)<1e-9,rb);
+rb=A.rebajasPackCompartidas([{id:"nv8",qty:1,precio:550}]);
+t.ok("Neutra Plus: Nutrifath baja 45×295/595",Math.abs(rb.snf-45*295/595)<1e-9,rb);
+rb=A.rebajasPackCompartidas([{id:"nv7",qty:1,precio:460,notas:"READY-GDC: Naranja · Proteína Líquida B&N: Fresa"}]);
+t.ok("Doble Inicio (Ready): nada baja, lo pone Zona",Object.keys(rb).length===0,rb);
+rb=A.rebajasPackCompartidas([{id:"nv9",qty:1,precio:435}]);
+t.ok("Cabello Pro (Geno): nada baja, lo pone Zona",Object.keys(rb).length===0,rb);
+rb=A.rebajasPackCompartidas([{id:"bf2",qty:1,precio:280},{id:"oferta3",qty:1,precio:550}]);
+t.ok("Productos sueltos y ofertas x2: no se tocan",Object.keys(rb).length===0,rb);
+
 t.fin();

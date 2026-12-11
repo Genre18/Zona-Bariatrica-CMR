@@ -4030,6 +4030,34 @@ function traducirItemsWeb(items){
   });
   return{lineas:Object.keys(porStock).map(stockId=>({stockId,cantidad:porStock[stockId]})),faltan};
 }
+/* Packs Navidad (11-12-2026, decisión de Roberto): el descuento de un pack se reparte entre sus
+   productos en proporción a su precio normal. La parte que cae en Bariatric Fusion y Nutrifath
+   (marcas en reparto con el Dr.) BAJA el precio de ese producto en la venta: así el % del Dr. se
+   calcula sobre lo que de verdad se cobró y el descuento lo comparten el Dr. y Zona. El resto
+   (B&N, Ready, Geno) queda como descuento del pedido, que absorbe solo Zona.
+   Devuelve { stockId: soles TOTALES a restar de esa línea } (quien la usa lo pasa a precio por
+   unidad redondeando hacia abajo al céntimo: el total del CRM nunca queda por debajo de lo
+   cobrado y la diferencia de céntimos va al descuento del pedido). */
+const PACK_DESCUENTO_COMPARTIDO=s=>/fusion|nutrifath/i.test((s.marca||'')+' '+(s.producto||''));
+function rebajasPackCompartidas(items){
+  const total={};
+  (items||[]).forEach(it=>{
+    if(!/^nv[0-9]/.test(it.id||''))return;
+    const qty=Number(it.qty)||1,precioPack=Number(it.precio);
+    if(!(precioPack>0))return;
+    const{lineas,faltan}=traducirItemsWeb([{id:it.id,qty:1,notas:it.notas||''}]);
+    if(faltan.length||!lineas.length)return;
+    const conPrecio=lineas.map(l=>{const st=porId(db.stock,l.stockId);return{l,st,importe:(st&&st.precioVenta||0)*l.cantidad};});
+    const normal=conPrecio.reduce((n,x)=>n+x.importe,0);
+    const descuento=normal-precioPack;
+    if(!(normal>0)||!(descuento>0))return;
+    conPrecio.forEach(({l,st,importe})=>{
+      if(!st||!PACK_DESCUENTO_COMPARTIDO(st))return;
+      total[l.stockId]=(total[l.stockId]||0)+descuento*importe/normal*qty;
+    });
+  });
+  return total;
+}
 function textoItemWeb(it){
   return `${it.qty}x ${it.nombre}${it.notas?' ('+it.notas+')':''}`;
 }
@@ -4160,6 +4188,19 @@ function registrarPedidoWeb(orderId){
       if(despues===antes){faltan.push(`${l.cantidad-n}x ${nombreConSabor(s)}`);break;}
     }
   });
+  // Packs Navidad: la parte del descuento que comparten Dr. y Zona (Fusion, Nutrifath) baja el
+  // precio de ese producto. Si el pedido también trae ese producto suelto, la rebaja se reparte
+  // entre todas sus unidades de la línea (mismo total).
+  const rebajas=rebajasPackCompartidas(w.items);
+  const rebajaTexto=[];
+  pedidoItemsTmp.forEach(it=>{
+    const r=rebajas[it.stockId];
+    if(!r||!it.cantidad)return;
+    const porUnidad=Math.floor(r/it.cantidad*100)/100;
+    if(porUnidad<=0)return;
+    it.precioUnit=round2(it.precioUnit-porUnidad);
+    rebajaTexto.push(`${it.cantidad}x ${nombreConSabor(it)} a ${money(it.precioUnit)}`);
+  });
   // Que lo de productos cuadre con lo que se cobró en la web (packs y ofertas tienen precio
   // propio allá): la diferencia entra como descuento manual, a la vista para revisarla.
   const fecha=(document.getElementById('pd-fecha')||{}).value||hoyStr();
@@ -4172,6 +4213,7 @@ function registrarPedidoWeb(orderId){
   if(h3)h3.insertAdjacentHTML('afterend',`<div class="env-web-aviso">
     <strong>Pedido web ${esc(w.order_id)}</strong> · ${w.metodo==='tarjeta'?'pagado con tarjeta':(w.zona==='provincia'?(c.pago==='transferencia'?'Transferencia':'Yape')+' ANTES del envío: regístralo cuando el cliente mande su constancia (marca "Sí, ya pagó")':(c.pago==='transferencia'?'Transferencia':'Yape')+' al recibir (queda pendiente de cobro)')}<br>
     En la web: productos ${money(netoWeb)} + envío ${money(d.envio||0)}${d.recargo?` + recargo ${money(d.recargo)}`:''} = <strong>${money(w.monto)}</strong>. Revisa que el total de abajo cuadre antes de guardar.
+    ${rebajaTexto.length?`<br>Descuento del pack compartido con el socio: ${esc(rebajaTexto.join(' · '))}.`:''}
     ${existente?`<br>Cliente ya registrado: se actualizará su dirección con la de este pedido.`:''}
     ${faltan.length?`<br><span style="color:var(--danger);font-weight:600;">Agrégalo a mano: ${esc(faltan.join(' · '))}</span>`:''}
   </div>`);
